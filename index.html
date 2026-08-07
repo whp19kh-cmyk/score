@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>學生成績輸入系統</title>
+  <style>
+    /* 簡易的美化，您後續可換成 Bootstrap 或 Tailwind */
+    body { font-family: sans-serif; padding: 20px; max-width: 500px; margin: auto; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; }
+    input { width: 100%; padding: 8px; box-sizing: border-box; }
+    button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; }
+    button:disabled { background-color: #ccc; }
+  </style>
+</head>
+<body>
+
+  <h2>成績輸入表單</h2>
+ 
+  <form id="gradeForm">
+    <div class="form-group">
+      <label>學號</label>
+      <input type="text" id="studentId" required>
+    </div>
+    <div class="form-group">
+      <label>姓名</label>
+      <input type="text" id="name" required>
+    </div>
+ 
+    <!-- 這裡示範 3 個成績欄位，您可以自行擴充至 10 個 -->
+    <div class="form-group">
+      <label>科目 1 成績</label>
+      <input type="number" id="grade1" min="0" max="100" required>
+    </div>
+    <div class="form-group">
+      <label>科目 2 成績</label>
+      <input type="number" id="grade2" min="0" max="100" required>
+    </div>
+    <div class="form-group">
+      <label>科目 10 成績 (示意)</label>
+      <input type="number" id="grade10" min="0" max="100" required>
+    </div>
+
+    <button type="submit" id="submitBtn">送出成績</button>
+  </form>
+
+  <script>
+    // https://script.google.com/macros/s/AKfycbw4eQEIhaDqMq_QgUKeaikV8sINfHswINL_s3-XM2K_at1gMln6qbZrPDKaPSMigzMlGQ/exec
+
+
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/您的金鑰/exec';
+
+    const form = document.getElementById('gradeForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault(); // 防止表單重整頁面
+ 
+      // 避免重複點擊，鎖定按鈕
+      submitBtn.disabled = true;
+      submitBtn.innerText = '傳送中...';
+
+      // 1. 收集表單資料
+      const payload = {
+        studentId: document.getElementById('studentId').value,
+        name: document.getElementById('name').value,
+        grade1: document.getElementById('grade1').value,
+        grade2: document.getElementById('grade2').value,
+        // ... 取出其他成績
+        grade10: document.getElementById('grade10').value
+      };
+
+      // 2. 透過 fetch 傳送資料到 Google 試算表
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        // 【關鍵】使用 text/plain 可避免觸發瀏覽器 CORS 的 OPTIONS 預檢請求機制，
+        // 否則 Google Apps Script 預設無法正確處理 application/json 的預檢。
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify(payload)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.result === 'success') {
+          alert('成績上傳成功！');
+          form.reset(); // 清空表單
+        } else {
+          alert('發生錯誤：' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Fetch 錯誤:', error);
+        alert('網路連線異常，請稍後再試。');
+      })
+      .finally(() => {
+        // 恢復按鈕狀態
+        submitBtn.disabled = false;
+        submitBtn.innerText = '送出成績';
+      });
+    });
+  </script>
+
+</body>
+</html>
